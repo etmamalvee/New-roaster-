@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daily Duty Roster System</title>
+    <!-- html2canvas library for saving colorful PNG image -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         :root {
             --border-color: #000000;
@@ -22,6 +24,8 @@
         * {
             box-sizing: border-box;
             font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
 
         body {
@@ -69,6 +73,7 @@
 
         .date-controls {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 8px;
         }
@@ -81,16 +86,19 @@
         }
 
         .btn {
-            padding: 7px 14px;
+            padding: 8px 14px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
             font-weight: bold;
             font-size: 13px;
+            transition: 0.2s;
         }
 
+        .btn:hover { opacity: 0.9; }
         .btn-primary { background: #1f4e78; color: #fff; }
         .btn-success { background: #2e7d32; color: #fff; }
+        .btn-purple { background: #6a1b9a; color: #fff; }
         .btn-danger { background: #c62828; color: #fff; }
         .btn-warning { background: #ef6c00; color: #fff; }
 
@@ -104,6 +112,12 @@
             overflow-x: auto;
         }
 
+        #captureArea {
+            background: #ffffff;
+            padding: 6px;
+            min-width: 920px;
+        }
+
         .roster-grid {
             display: grid;
             grid-template-columns: 1.15fr 1.15fr 1.2fr;
@@ -111,7 +125,6 @@
             border: 2px solid #000;
             background: #666;
             padding: 3px;
-            min-width: 900px;
         }
 
         .col-box {
@@ -275,72 +288,75 @@
             <label><strong>Select Date:</strong></label>
             <input type="date" id="rosterDate" onchange="renderRoster()">
             <button class="btn btn-primary" onclick="setToday()">Today</button>
-            <button class="btn btn-success" onclick="window.print()">🖨️ Print / Save PDF</button>
+            <button class="btn btn-purple" id="saveImgBtn" onclick="saveAsColorfulImage()">📸 Save Colorful Image (PNG)</button>
+            <button class="btn btn-success" onclick="window.print()">🖨️ Print / PDF</button>
         </div>
     </div>
 
     <!-- TAB 1: DAILY AUTO ROSTER -->
     <div id="rosterTab" class="roster-wrapper">
-        <div class="roster-grid">
-            
-            <!-- Left Column: CHILDREN -->
-            <div class="col-box">
-                <table class="roster-table" id="childrenTable">
-                    <thead>
-                        <tr><th colspan="3" class="dept-header">CHILDREN</th></tr>
-                        <tr class="sub-header">
-                            <th style="width: 44%;">Name</th>
-                            <th style="width: 28%;">Morning</th>
-                            <th style="width: 28%;">Evening</th>
-                        </tr>
-                    </thead>
-                    <tbody id="childrenBody"></tbody>
-                </table>
-            </div>
+        <div id="captureArea">
+            <div class="roster-grid">
+                
+                <!-- Left Column: CHILDREN -->
+                <div class="col-box">
+                    <table class="roster-table" id="childrenTable">
+                        <thead>
+                            <tr><th colspan="3" class="dept-header">CHILDREN</th></tr>
+                            <tr class="sub-header">
+                                <th style="width: 44%;">Name</th>
+                                <th style="width: 28%;">Morning</th>
+                                <th style="width: 28%;">Evening</th>
+                            </tr>
+                        </thead>
+                        <tbody id="childrenBody"></tbody>
+                    </table>
+                </div>
 
-            <!-- Middle Column: TAAGA / TAAGAMAN + Duty Note + Date -->
-            <div class="col-box">
-                <table class="roster-table" id="taagaTable">
-                    <thead>
-                        <tr><th colspan="3" class="dept-header">TAAGA / TAAGAMAN</th></tr>
-                        <tr class="sub-header">
-                            <th style="width: 44%;">Name</th>
-                            <th style="width: 28%;">Morning</th>
-                            <th style="width: 28%;">Evening</th>
-                        </tr>
-                    </thead>
-                    <tbody id="taagaBody"></tbody>
-                </table>
+                <!-- Middle Column: TAAGA / TAAGAMAN + Duty Note + Date -->
+                <div class="col-box">
+                    <table class="roster-table" id="taagaTable">
+                        <thead>
+                            <tr><th colspan="3" class="dept-header">TAAGA / TAAGAMAN</th></tr>
+                            <tr class="sub-header">
+                                <th style="width: 44%;">Name</th>
+                                <th style="width: 28%;">Morning</th>
+                                <th style="width: 28%;">Evening</th>
+                            </tr>
+                        </thead>
+                        <tbody id="taagaBody"></tbody>
+                    </table>
 
-                <div class="duty-note-header">Duty Note</div>
-                <div class="duty-note-box" id="displayDutyNote"></div>
-                <div class="date-banner" id="displayDateBanner">Wednesday, November 18, 2026</div>
-            </div>
+                    <div class="duty-note-header">Duty Note</div>
+                    <div class="duty-note-box" id="displayDutyNote"></div>
+                    <div class="date-banner" id="displayDateBanner">Wednesday, November 18, 2026</div>
+                </div>
 
-            <!-- Right Column: DAY OFF + Leave Data -->
-            <div class="col-box">
-                <table class="roster-table">
-                    <thead>
-                        <tr><th colspan="2" class="dayoff-title">DAY OFF</th></tr>
-                        <tr class="sub-header">
-                            <th style="width: 35%;">Dep</th>
-                            <th style="width: 65%;">Name</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dayOffBody"></tbody>
-                </table>
+                <!-- Right Column: DAY OFF + Leave Data -->
+                <div class="col-box">
+                    <table class="roster-table">
+                        <thead>
+                            <tr><th colspan="2" class="dayoff-title">DAY OFF</th></tr>
+                            <tr class="sub-header">
+                                <th style="width: 35%;">Dep</th>
+                                <th style="width: 65%;">Name</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dayOffBody"></tbody>
+                    </table>
 
-                <table class="roster-table" style="flex-grow: 1;">
-                    <thead>
-                        <tr><th colspan="2" class="leave-title">Leave Data</th></tr>
-                    </thead>
-                    <tbody id="leaveDataBody"></tbody>
-                </table>
-            </div>
+                    <table class="roster-table" style="flex-grow: 1;">
+                        <thead>
+                            <tr><th colspan="2" class="leave-title">Leave Data</th></tr>
+                        </thead>
+                        <tbody id="leaveDataBody"></tbody>
+                    </table>
+                </div>
 
-            <!-- Footer -->
-            <div class="footer-note">
-                * Note : Please keep in your eyes on date for updates schedule.
+                <!-- Footer -->
+                <div class="footer-note">
+                    * Note : Please keep in your eyes on date for updates schedule.
+                </div>
             </div>
         </div>
     </div>
@@ -435,7 +451,6 @@
         const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
         const WEEK_COLS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-        // Pre-loaded data extracted directly from your 3 images
         const DEFAULT_DATA = {
             dutyNote: "",
             leaveData: [
@@ -478,6 +493,35 @@
             localStorage.setItem("rosterAppData_v1", JSON.stringify(appData));
         }
 
+        // Save Colorful PNG Image
+        function saveAsColorfulImage() {
+            const btn = document.getElementById('saveImgBtn');
+            const originalText = btn.textContent;
+            btn.textContent = "⏳ Generating Image...";
+            btn.disabled = true;
+
+            const captureElement = document.getElementById('captureArea');
+            const dateVal = document.getElementById('rosterDate').value || 'roster';
+
+            html2canvas(captureElement, {
+                scale: 2.5, // High resolution crisp text
+                backgroundColor: "#ffffff",
+                useCORS: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Duty_Roster_${dateVal}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }).catch(err => {
+                alert("Image save failed: " + err);
+                btn.textContent = originalText;
+                btn.disabled = false;
+            });
+        }
+
         function switchTab(tab) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             if (tab === 'roster') {
@@ -512,14 +556,12 @@
             const dateObj = new Date(y, m - 1, d);
             const dayName = DAYS[dateObj.getDay()];
 
-            // Format Date Banner: "Wednesday, November 18, 2026"
             const formattedDate = dateObj.toLocaleDateString('en-US', {
                 weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
             });
             document.getElementById('displayDateBanner').textContent = formattedDate;
             document.getElementById('displayDutyNote').textContent = appData.dutyNote;
 
-            // Filter Staff
             const childrenDayOff = [];
             const taagaDayOff = [];
 
@@ -556,7 +598,6 @@
                 cMorCount++;
                 cHtml += `<tr><td class="mor-name">${p.name}</td><td>1</td><td></td></tr>`;
             });
-            // Padding empty rows in Morning block like Image 3
             for (let i = childrenMor.length; i < 7; i++) {
                 cHtml += `<tr><td class="empty-mor">${i === childrenMor.length ? '0' : ''}</td><td></td><td></td></tr>`;
             }
@@ -595,7 +636,6 @@
             tHtml += `<tr><td class="empty-eve">0</td><td></td><td></td></tr>`;
             tHtml += `<tr><td></td><td></td><td></td></tr>`;
 
-            // Optional summary row for Taaga
             const tTotal = tMorCount + tEveCount;
             tHtml += `<tr class="total-row"><td>Total (${tTotal})</td><td>${tMorCount}</td><td>${tEveCount}</td></tr>`;
             document.getElementById('taagaBody').innerHTML = tHtml;
@@ -623,7 +663,6 @@
         function renderSettings() {
             document.getElementById('inputDutyNote').value = appData.dutyNote;
 
-            // Render Leave Table
             const lBody = document.querySelector('#adminLeaveTable tbody');
             lBody.innerHTML = appData.leaveData.map((item, idx) => `
                 <tr>
@@ -633,7 +672,6 @@
                 </tr>
             `).join('');
 
-            // Render Master Staff Table
             const sBody = document.querySelector('#masterStaffTable tbody');
             sBody.innerHTML = appData.staff.map((person, idx) => {
                 const daySelects = WEEK_COLS.map(day => {
