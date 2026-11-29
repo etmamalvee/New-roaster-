@@ -9,15 +9,16 @@
     <style>
         :root {
             --border-color: #000000;
-            --header-bg: #d9e1f2;
-            --morning-bg: #e2efda;
+            --header-bg: #cfdcf0;
+            --morning-bg: #d9ead3;
             --evening-bg: #f4cccc;
+            --leave-bg: #ff0000;
             --dayoff-header: #ffff00;
             --dayoff-bg: #d9ead3;
             --leave-header: #92d050;
             --note-header: #ed7d31;
             --note-bg: #ffff00;
-            --date-bg: #00b050;
+            --date-bg: #009900;
             --total-bg: #b4c6e7;
         }
 
@@ -29,7 +30,7 @@
         }
 
         body {
-            background-color: #f4f6f9;
+            background-color: #eef2f6;
             margin: 0;
             padding: 15px;
             color: #000;
@@ -102,7 +103,7 @@
         .btn-danger { background: #c62828; color: #fff; }
         .btn-warning { background: #ef6c00; color: #fff; }
 
-        /* Roster Board (Matches 3rd Image) */
+        /* Roster Board */
         .roster-wrapper {
             max-width: 1150px;
             margin: 0 auto;
@@ -123,7 +124,7 @@
             grid-template-columns: 1.15fr 1.15fr 1.2fr;
             gap: 6px;
             border: 2px solid #000;
-            background: #666;
+            background: #7f7f7f;
             padding: 3px;
         }
 
@@ -154,13 +155,19 @@
         }
 
         .sub-header {
-            background-color: #ededed;
+            background-color: #e9edf4;
         }
 
         .mor-name { background-color: var(--morning-bg); }
         .eve-name { background-color: var(--evening-bg); }
-        .empty-mor { background-color: var(--morning-bg); color: #333; }
-        .empty-eve { background-color: var(--evening-bg); color: #333; }
+        .empty-mor { background-color: var(--morning-bg); color: #222; }
+        .empty-eve { background-color: var(--evening-bg); color: #222; }
+
+        .leave-cell {
+            background-color: var(--leave-bg) !important;
+            color: #000000 !important;
+            font-weight: bold;
+        }
 
         .total-row td {
             background-color: var(--total-bg);
@@ -197,6 +204,7 @@
             text-align: center;
             font-size: 20px;
             font-weight: bold;
+            color: #000;
         }
 
         /* Right Column Elements */
@@ -329,7 +337,7 @@
 
                     <div class="duty-note-header">Duty Note</div>
                     <div class="duty-note-box" id="displayDutyNote"></div>
-                    <div class="date-banner" id="displayDateBanner">Wednesday, November 18, 2026</div>
+                    <div class="date-banner" id="displayDateBanner">Sunday, November 29, 2026</div>
                 </div>
 
                 <!-- Right Column: DAY OFF + Leave Data -->
@@ -413,8 +421,10 @@
 
         <!-- 3. Master Weekly Schedule & Day Off Table -->
         <div class="card">
-            <h3>3. Weekly Master Roster & Day Off Control</h3>
-            <p style="font-size: 13px; color: #555;">Changes save automatically. Select <b>Mor</b> (Morning), <b>Eve</b> (Evening), <b>Both</b> (Full Day), or <b>-</b> (None) for each day.</p>
+            <h3>3. Weekly Master Roster, Leave ('L') & Day Off Control</h3>
+            <p style="font-size: 13px; color: #555;">
+                Select <b>Mor</b> (Morning), <b>Eve</b> (Evening), <b>Both</b> (Full Day), <b>Leave</b> (Red <b>L</b> mark on roster), or <b>-</b> (None) for each day.
+            </p>
             <div style="overflow-x: auto;">
                 <table class="master-table" id="masterStaffTable">
                     <thead>
@@ -455,45 +465,44 @@
             dutyNote: "",
             leaveData: [
                 { name: "Rida", codes: "L23,L26,L3,L6,L8,L10,L13" },
-                { name: "Alvee", codes: "E17,E18,E19" },
-                { name: "Sanjida", codes: "L17,L19" }
+                { name: "Mehedi", codes: "L24,L25,L29,L1,L2,L6,L8,L9,L13" },
+                { name: "Nina", codes: "L25,L29,M1,L2,L5,L6,L8,L9 M3,L4" }
             ],
             staff: [
                 // CHILDREN
                 { name: "Surovi", dept: "CHILDREN", dayOff: "Saturday", shifts: { Saturday: "-", Sunday: "Mor", Monday: "Mor", Tuesday: "Mor", Wednesday: "Mor", Thursday: "Mor", Friday: "Mor" } },
-                { name: "Yeasmin", dept: "CHILDREN", dayOff: "Tuesday", shifts: { Saturday: "Mor", Sunday: "Eve", Monday: "Eve", Tuesday: "-", Wednesday: "Mor", Thursday: "Eve", Friday: "Mor" } },
-                { name: "Razzak", dept: "CHILDREN", dayOff: "Thursday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Mor", Tuesday: "Eve", Wednesday: "Mor", Thursday: "-", Friday: "Eve" } },
-                { name: "Alvee", dept: "CHILDREN", dayOff: "Monday", shifts: { Saturday: "Mor", Sunday: "Eve", Monday: "-", Tuesday: "Eve", Wednesday: "Mor", Thursday: "Eve", Friday: "Eve" } },
-                { name: "Rida", dept: "CHILDREN", dayOff: "None", shifts: { Saturday: "Mor", Sunday: "Mor", Monday: "Mor", Tuesday: "Mor", Wednesday: "Mor", Thursday: "Mor", Friday: "Mor" } },
+                { name: "Yeasmin", dept: "CHILDREN", dayOff: "Tuesday", shifts: { Saturday: "Mor", Sunday: "Mor", Monday: "Eve", Tuesday: "-", Wednesday: "Mor", Thursday: "Eve", Friday: "Mor" } },
+                { name: "Anila", dept: "CHILDREN", dayOff: "None", shifts: { Saturday: "Mor", Sunday: "Mor", Monday: "Eve", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Eve", Friday: "Mor" } },
+                { name: "Saied", dept: "CHILDREN", dayOff: "Monday", shifts: { Saturday: "Eve", Sunday: "Mor", Monday: "-", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Mor", Friday: "Eve" } },
+                { name: "Shonku", dept: "CHILDREN", dayOff: "Wednesday", shifts: { Saturday: "Mor", Sunday: "Leave", Monday: "Eve", Tuesday: "Eve", Wednesday: "-", Thursday: "Eve", Friday: "Mor" } },
                 { name: "Runu", dept: "CHILDREN", dayOff: "Friday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Mor", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Eve", Friday: "-" } },
-                { name: "Suikraching", dept: "CHILDREN", dayOff: "Thursday", shifts: { Saturday: "Eve", Sunday: "Mor", Monday: "Eve", Tuesday: "Eve", Wednesday: "Eve", Thursday: "-", Friday: "Eve" } },
-                { name: "Saied", dept: "CHILDREN", dayOff: "Monday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "-", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Mor", Friday: "Eve" } },
-                { name: "Anila", dept: "CHILDREN", dayOff: "Sunday", shifts: { Saturday: "Mor", Sunday: "-", Monday: "Eve", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Eve", Friday: "Mor" } },
-                { name: "Ratan", dept: "CHILDREN", dayOff: "Sunday", shifts: { Saturday: "Mor", Sunday: "-", Monday: "Mor", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Eve", Friday: "Mor" } },
-                { name: "Nazifa", dept: "CHILDREN", dayOff: "Tuesday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Eve", Tuesday: "-", Wednesday: "Both", Thursday: "Eve", Friday: "Eve" } },
+                { name: "Onti", dept: "CHILDREN", dayOff: "Wednesday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Mor", Tuesday: "Mor", Wednesday: "-", Thursday: "Mor", Friday: "Mor" } },
+                { name: "Razzak", dept: "CHILDREN", dayOff: "Thursday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Mor", Tuesday: "Eve", Wednesday: "Mor", Thursday: "-", Friday: "Eve" } },
+                { name: "Suikraching", dept: "CHILDREN", dayOff: "Thursday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Eve", Tuesday: "Eve", Wednesday: "Eve", Thursday: "-", Friday: "Eve" } },
+                { name: "Alvee", dept: "CHILDREN", dayOff: "Monday", shifts: { Saturday: "Mor", Sunday: "Eve", Monday: "-", Tuesday: "Eve", Wednesday: "Mor", Thursday: "Eve", Friday: "Eve" } },
+                { name: "Abrar", dept: "CHILDREN", dayOff: "Wednesday", shifts: { Saturday: "Eve", Sunday: "Both", Monday: "Eve", Tuesday: "Eve", Wednesday: "-", Thursday: "Eve", Friday: "Eve" } },
                 { name: "Banna", dept: "CHILDREN", dayOff: "Monday", shifts: { Saturday: "Mor", Sunday: "Eve", Monday: "-", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Mor", Friday: "Eve" } },
+                { name: "Nazifa", dept: "CHILDREN", dayOff: "Tuesday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Eve", Tuesday: "-", Wednesday: "Both", Thursday: "Eve", Friday: "Eve" } },
+                { name: "Rida", dept: "CHILDREN", dayOff: "Sunday", shifts: { Saturday: "Mor", Sunday: "-", Monday: "Mor", Tuesday: "Mor", Wednesday: "Mor", Thursday: "Mor", Friday: "Mor" } },
+                { name: "Raton", dept: "CHILDREN", dayOff: "Sunday", shifts: { Saturday: "Mor", Sunday: "-", Monday: "Mor", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Eve", Friday: "Mor" } },
                 { name: "Sanjida", dept: "CHILDREN", dayOff: "Sunday", shifts: { Saturday: "Eve", Sunday: "-", Monday: "Eve", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Mor", Friday: "Eve" } },
-                { name: "Onti", dept: "CHILDREN", dayOff: "Wednesday", shifts: { Saturday: "Eve", Sunday: "Mor", Monday: "Mor", Tuesday: "Mor", Wednesday: "-", Thursday: "Mor", Friday: "Mor" } },
-                { name: "Abrar", dept: "CHILDREN", dayOff: "Wednesday", shifts: { Saturday: "Eve", Sunday: "Mor", Monday: "Eve", Tuesday: "Eve", Wednesday: "-", Thursday: "Eve", Friday: "Eve" } },
-                { name: "Shonku", dept: "CHILDREN", dayOff: "Wednesday", shifts: { Saturday: "Mor", Sunday: "Mor", Monday: "Eve", Tuesday: "Eve", Wednesday: "-", Thursday: "Eve", Friday: "Mor" } },
 
                 // TAAGA / TAAGAMAN
-                { name: "Nina", dept: "TAAGA", dayOff: "Tuesday", shifts: { Saturday: "Eve", Sunday: "Eve", Monday: "Eve", Tuesday: "-", Wednesday: "Mor", Thursday: "Eve", Friday: "Eve" } },
-                { name: "Fahad", dept: "TAAGA", dayOff: "Thursday", shifts: { Saturday: "Eve", Sunday: "Mor", Monday: "Mor", Tuesday: "Eve", Wednesday: "Mor", Thursday: "-", Friday: "Eve" } },
-                { name: "Moni", dept: "TAAGA", dayOff: "Sunday", shifts: { Saturday: "Mor", Sunday: "-", Monday: "Eve", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Mor", Friday: "Mor" } },
-                { name: "Mehedi", dept: "TAAGA", dayOff: "Saturday", shifts: { Saturday: "-", Sunday: "Eve", Monday: "Eve", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Eve", Friday: "Eve" } },
-                { name: "Mohib", dept: "TAAGA", dayOff: "Monday", shifts: { Saturday: "Mor", Sunday: "Eve", Monday: "-", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Mor", Friday: "Mor" } },
-                { name: "Sakifa", dept: "TAAGA", dayOff: "Wednesday", shifts: { Saturday: "Eve", Sunday: "Mor", Monday: "Mor", Tuesday: "Eve", Wednesday: "-", Thursday: "Mor", Friday: "Eve" } }
+                { name: "Sakifa", dept: "TAAGA", dayOff: "Wednesday", shifts: { Saturday: "Eve", Sunday: "Both", Monday: "Mor", Tuesday: "Eve", Wednesday: "-", Thursday: "Mor", Friday: "Eve" } },
+                { name: "Fahad", dept: "TAAGA", dayOff: "Thursday", shifts: { Saturday: "Eve", Sunday: "Both", Monday: "Mor", Tuesday: "Eve", Wednesday: "Mor", Thursday: "-", Friday: "Eve" } },
+                { name: "Nina", dept: "TAAGA", dayOff: "Tuesday", shifts: { Saturday: "Eve", Sunday: "Leave", Monday: "Eve", Tuesday: "-", Wednesday: "Mor", Thursday: "Eve", Friday: "Eve" } },
+                { name: "Mehedi", dept: "TAAGA", dayOff: "Saturday", shifts: { Saturday: "-", Sunday: "Leave", Monday: "Eve", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Eve", Friday: "Eve" } },
+                { name: "Mohib", dept: "TAAGA", dayOff: "Monday", shifts: { Saturday: "Mor", Sunday: "Leave", Monday: "-", Tuesday: "Eve", Wednesday: "Eve", Thursday: "Mor", Friday: "Mor" } },
+                { name: "Moni", dept: "TAAGA", dayOff: "Sunday", shifts: { Saturday: "Mor", Sunday: "-", Monday: "Eve", Tuesday: "Mor", Wednesday: "Eve", Thursday: "Mor", Friday: "Mor" } }
             ]
         };
 
-        let appData = JSON.parse(localStorage.getItem("rosterAppData_v1")) || structuredClone(DEFAULT_DATA);
+        let appData = JSON.parse(localStorage.getItem("rosterAppData_v2")) || structuredClone(DEFAULT_DATA);
 
         function saveData() {
-            localStorage.setItem("rosterAppData_v1", JSON.stringify(appData));
+            localStorage.setItem("rosterAppData_v2", JSON.stringify(appData));
         }
 
-        // Save Colorful PNG Image
         function saveAsColorfulImage() {
             const btn = document.getElementById('saveImgBtn');
             const originalText = btn.textContent;
@@ -504,7 +513,7 @@
             const dateVal = document.getElementById('rosterDate').value || 'roster';
 
             html2canvas(captureElement, {
-                scale: 2.5, // High resolution crisp text
+                scale: 2.5,
                 backgroundColor: "#ffffff",
                 useCORS: true
             }).then(canvas => {
@@ -578,6 +587,17 @@
                 const shift = person.shifts[dayName] || "-";
                 if (shift === "-") return;
 
+                if (shift === "Leave") {
+                    const rowObj = { name: person.name, mor: "", eve: "", morLeave: true, eveLeave: false };
+                    if (person.dept === "CHILDREN") childrenMor.push(rowObj);
+                    else {
+                        rowObj.morLeave = false;
+                        rowObj.eveLeave = true;
+                        taagaEve.push(rowObj);
+                    }
+                    return;
+                }
+
                 const isMor = (shift === "Mor" || shift === "Both");
                 const isEve = (shift === "Eve" || shift === "Both");
 
@@ -595,19 +615,27 @@
             let cMorCount = 0, cEveCount = 0;
 
             childrenMor.forEach(p => {
-                cMorCount++;
-                cHtml += `<tr><td class="mor-name">${p.name}</td><td>1</td><td></td></tr>`;
+                if (p.morLeave) {
+                    cHtml += `<tr><td class="mor-name">${p.name}</td><td class="leave-cell">L</td><td></td></tr>`;
+                } else {
+                    cMorCount++;
+                    cHtml += `<tr><td class="mor-name">${p.name}</td><td>1</td><td></td></tr>`;
+                }
             });
-            for (let i = childrenMor.length; i < 7; i++) {
+            for (let i = childrenMor.length; i < 6; i++) {
                 cHtml += `<tr><td class="empty-mor">${i === childrenMor.length ? '0' : ''}</td><td></td><td></td></tr>`;
             }
 
             childrenEve.forEach(p => {
                 if (p.mor === 1) cMorCount++;
                 if (p.eve === 1) cEveCount++;
-                cHtml += `<tr><td class="eve-name">${p.name}</td><td>${p.mor}</td><td>${p.eve}</td></tr>`;
+                const morCls = p.morLeave ? ' class="leave-cell"' : '';
+                const eveCls = p.eveLeave ? ' class="leave-cell"' : '';
+                const morTxt = p.morLeave ? 'L' : p.mor;
+                const eveTxt = p.eveLeave ? 'L' : p.eve;
+                cHtml += `<tr><td class="eve-name">${p.name}</td><td${morCls}>${morTxt}</td><td${eveCls}>${eveTxt}</td></tr>`;
             });
-            for (let i = childrenEve.length; i < 10; i++) {
+            for (let i = childrenEve.length; i < 9; i++) {
                 cHtml += `<tr><td class="empty-eve">${i === childrenEve.length ? '0' : ''}</td><td></td><td></td></tr>`;
             }
 
@@ -623,21 +651,27 @@
             let tMorCount = 0, tEveCount = 0;
 
             taagaMor.forEach(p => {
-                tMorCount++;
-                tHtml += `<tr><td class="mor-name">${p.name}</td><td>1</td><td></td></tr>`;
+                if (p.morLeave) {
+                    tHtml += `<tr><td class="mor-name">${p.name}</td><td class="leave-cell">L</td><td></td></tr>`;
+                } else {
+                    tMorCount++;
+                    tHtml += `<tr><td class="mor-name">${p.name}</td><td>1</td><td></td></tr>`;
+                }
             });
             tHtml += `<tr><td class="empty-mor">0</td><td></td><td></td></tr>`;
 
             taagaEve.forEach(p => {
                 if (p.mor === 1) tMorCount++;
                 if (p.eve === 1) tEveCount++;
-                tHtml += `<tr><td class="eve-name">${p.name}</td><td>${p.mor}</td><td>${p.eve}</td></tr>`;
+                const morCls = p.morLeave ? ' class="leave-cell"' : '';
+                const eveCls = p.eveLeave ? ' class="leave-cell"' : '';
+                const morTxt = p.morLeave ? 'L' : p.mor;
+                const eveTxt = p.eveLeave ? 'L' : p.eve;
+                tHtml += `<tr><td class="eve-name">${p.name}</td><td${morCls}>${morTxt}</td><td${eveCls}>${eveTxt}</td></tr>`;
             });
             tHtml += `<tr><td class="empty-eve">0</td><td></td><td></td></tr>`;
-            tHtml += `<tr><td></td><td></td><td></td></tr>`;
 
-            const tTotal = tMorCount + tEveCount;
-            tHtml += `<tr class="total-row"><td>Total (${tTotal})</td><td>${tMorCount}</td><td>${tEveCount}</td></tr>`;
+            tHtml += `<tr class="total-row"><td>Total</td><td>${tMorCount}</td><td>${tEveCount}</td></tr>`;
             document.getElementById('taagaBody').innerHTML = tHtml;
 
             // Render DAY OFF Table
@@ -683,6 +717,7 @@
                                 <option value="Mor" ${val === 'Mor' ? 'selected' : ''}>Mor</option>
                                 <option value="Eve" ${val === 'Eve' ? 'selected' : ''}>Eve</option>
                                 <option value="Both" ${val === 'Both' ? 'selected' : ''}>Both</option>
+                                <option value="Leave" ${val === 'Leave' ? 'selected' : ''}>Leave (L)</option>
                             </select>
                         </td>
                     `;
