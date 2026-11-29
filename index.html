@@ -255,7 +255,7 @@
             box-shadow: 0 6px 18px rgba(0,0,0,0.25);
             z-index: 9999;
             padding: 6px;
-            min-width: 150px;
+            min-width: 155px;
         }
 
         .quick-menu-title {
@@ -537,11 +537,11 @@
         const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
         const WEEK_COLS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-        // Clean default regular roster (no default Leave 'L', no leaveData, no dutyNote)
+        // 100% Clean Regular Roster (No default Leave 'L', no Leave Data, no Duty Note)
         const DEFAULT_DATA = {
             dutyNote: "",
             leaveData: [],
-            customOverrides: {}, // { "YYYY-MM-DD": { "StaffName": { mor: "1"|"L"|"", eve: "1"|"L"|"" } } }
+            customOverrides: {},
             staff: [
                 // CHILDREN
                 { name: "Surovi", dept: "CHILDREN", dayOff: "Saturday", shifts: { Saturday: "-", Sunday: "Mor", Monday: "Mor", Tuesday: "Mor", Wednesday: "Mor", Thursday: "Mor", Friday: "Mor" } },
@@ -571,13 +571,14 @@
             ]
         };
 
-        let appData = JSON.parse(localStorage.getItem("rosterAppData_v3")) || structuredClone(DEFAULT_DATA);
+        // Fresh storage key so old cached leave data does not appear
+        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v4")) || structuredClone(DEFAULT_DATA);
         if (!appData.customOverrides) appData.customOverrides = {};
 
-        let activeCellTarget = null; // { dateVal, staffName, slot: 'mor'|'eve' }
+        let activeCellTarget = null;
 
         function saveData() {
-            localStorage.setItem("rosterAppData_v3", JSON.stringify(appData));
+            localStorage.setItem("rosterAppData_clean_v4", JSON.stringify(appData));
         }
 
         function openQuickMenu(event, staffName, slot) {
@@ -591,7 +592,7 @@
 
             menu.style.display = 'block';
             const x = Math.min(event.clientX, window.innerWidth - 170);
-            const y = Math.min(event.clientY + 6, window.innerHeight - 130);
+            const y = Math.min(event.clientY + 6, window.innerHeight - 135);
             menu.style.left = `${x}px`;
             menu.style.top = `${y}px`;
         }
@@ -721,7 +722,6 @@
                 const shift = person.shifts[dayName] || "-";
                 const ov = dayOverrides[person.name] || {};
 
-                // Determine default mor & eve values from weekly master schedule
                 let defaultMor = "";
                 let defaultEve = "";
                 if (shift === "Leave") {
