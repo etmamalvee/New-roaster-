@@ -53,6 +53,8 @@
 
         .tabs {
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
             gap: 8px;
         }
 
@@ -72,6 +74,25 @@
             border-color: #1f4e78;
         }
 
+        .role-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .role-staff {
+            background: #e3f2fd;
+            color: #0d47a1;
+            border: 1px solid #90caf9;
+        }
+
+        .role-admin {
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #81c784;
+        }
+
         .date-controls {
             display: flex;
             flex-wrap: wrap;
@@ -79,7 +100,7 @@
             gap: 8px;
         }
 
-        input[type="date"], input[type="text"], select, textarea {
+        input[type="date"], input[type="text"], input[type="password"], select, textarea {
             padding: 6px 10px;
             border: 1px solid #999;
             border-radius: 4px;
@@ -102,6 +123,7 @@
         .btn-purple { background: #6a1b9a; color: #fff; }
         .btn-danger { background: #c62828; color: #fff; }
         .btn-warning { background: #ef6c00; color: #fff; }
+        .btn-dark { background: #37474f; color: #fff; }
 
         .tip-banner {
             max-width: 1150px;
@@ -340,8 +362,30 @@
             color: #fff;
         }
 
+        /* Admin PIN Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .modal-box {
+            background: #fff;
+            padding: 22px;
+            border-radius: 8px;
+            max-width: 360px;
+            width: 100%;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
         @media print {
-            .control-bar, .tip-banner, .quick-menu, .admin-section { display: none !important; }
+            .control-bar, .tip-banner, .quick-menu, .admin-section, .modal-backdrop { display: none !important; }
             body { background: #fff; padding: 0; }
             .roster-wrapper { box-shadow: none; padding: 0; }
         }
@@ -352,8 +396,10 @@
     <!-- Top Control Bar -->
     <div class="control-bar">
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('roster')">📋 Daily Auto Roster</button>
-            <button class="tab-btn" onclick="switchTab('settings')">⚙️ Staff, Duty & Day-Off Settings</button>
+            <button class="tab-btn active" id="tabRosterBtn" onclick="switchTab('roster')">📋 Daily Auto Roster</button>
+            <button class="tab-btn" id="tabSettingsBtn" onclick="openAdminGate()">🔒 Admin Settings</button>
+            <span class="role-badge role-staff" id="roleBadge">👤 Staff Edit Mode</span>
+            <button class="btn btn-dark" id="lockAdminBtn" style="display:none;" onclick="logoutAdmin()">🔓 Lock Admin</button>
         </div>
 
         <div class="date-controls" id="rosterControls">
@@ -366,7 +412,7 @@
     </div>
 
     <div class="tip-banner" id="rosterTip">
-        💡 <strong>Tip:</strong> যেকোনো স্টাফের ঘরের ওপর ক্লিক করে <b>Morning</b>, <b>Evening</b>, <b>Leave</b> অথবা <b>Empty</b> সিলেক্ট করুন। <b>Today</b> চাপলে আজকের তারিখ অনুযায়ী অটোমেটিক রিসেট হবে।
+        💡 <strong>Staff Edit Mode:</strong> স্টাফরা ঘরের ওপর ক্লিক করে <b>Morning</b>, <b>Evening</b>, <b>Leave</b> বা <b>Empty</b> সিলেক্ট করে এডিট/প্রিভিউ করতে পারবেন, কিন্তু <b>Admin Settings</b> ও স্থায়ী মাস্টার ডেটা সেভ করতে পারবেন না। স্থায়ীভাবে সেভ করতে <b>Admin Settings</b>-এ PIN দিন।
     </div>
 
     <!-- Floating Quick-Select Popover (4 Options: Morning, Evening, Leave, Empty) -->
@@ -376,6 +422,19 @@
         <button onclick="applyQuickOption('Evening')">🌆 Evening</button>
         <button class="opt-leave" onclick="applyQuickOption('Leave')">🟥 Leave</button>
         <button onclick="applyQuickOption('Empty')">⬜ Empty</button>
+    </div>
+
+    <!-- Admin PIN Login Modal -->
+    <div class="modal-backdrop" id="adminModal">
+        <div class="modal-box">
+            <h3 style="margin-top:0; color:#1f4e78;">🔐 Admin Login</h3>
+            <p style="font-size:13px; color:#555;">স্থায়ীভাবে ডেটা সেভ ও সেটিংস পরিবর্তন করতে Admin PIN দিন (Default PIN: <b>1234</b>)।</p>
+            <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" style="width:100%; margin-bottom:12px; text-align:center;">
+            <div style="display:flex; gap:8px; justify-content:center;">
+                <button class="btn btn-primary" onclick="verifyAdminPin()">Unlock Admin</button>
+                <button class="btn btn-danger" onclick="closeAdminModal()">Cancel</button>
+            </div>
+        </div>
     </div>
 
     <!-- TAB 1: DAILY AUTO ROSTER -->
@@ -446,9 +505,18 @@
         </div>
     </div>
 
-    <!-- TAB 2: SETTINGS / ADMIN PANEL -->
+    <!-- TAB 2: ADMIN SETTINGS PANEL (Only accessible after Admin PIN verification) -->
     <div id="settingsTab" class="admin-section">
         
+        <!-- 0. Change Admin PIN -->
+        <div class="card">
+            <h3>0. Admin PIN Security</h3>
+            <div class="form-inline">
+                <input type="password" id="newAdminPin" placeholder="Set New Admin PIN">
+                <button class="btn btn-primary" onclick="changeAdminPin()">Update PIN</button>
+            </div>
+        </div>
+
         <!-- 1. Duty Note & Leave Data Manager -->
         <div class="card">
             <h3>1. Daily Duty Note & Leave Data</h3>
@@ -539,6 +607,7 @@
         const WEEK_COLS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
         const DEFAULT_DATA = {
+            adminPin: "1234",
             dutyNote: "",
             leaveData: [],
             customOverrides: {},
@@ -571,13 +640,75 @@
             ]
         };
 
-        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v6")) || structuredClone(DEFAULT_DATA);
+        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v7")) || structuredClone(DEFAULT_DATA);
         if (!appData.customOverrides) appData.customOverrides = {};
+        if (!appData.adminPin) appData.adminPin = "1234";
 
-        let activeCellTarget = null; // { dateVal, staffName, slot: 'mor'|'eve' }
+        let isAdminLoggedIn = false;
+        let activeCellTarget = null;
 
         function saveData() {
-            localStorage.setItem("rosterAppData_clean_v6", JSON.stringify(appData));
+            localStorage.setItem("rosterAppData_clean_v7", JSON.stringify(appData));
+        }
+
+        function updateRoleUI() {
+            const badge = document.getElementById('roleBadge');
+            const lockBtn = document.getElementById('lockAdminBtn');
+            const settingsBtn = document.getElementById('tabSettingsBtn');
+
+            if (isAdminLoggedIn) {
+                badge.textContent = "🛡️ Admin Mode (Save Enabled)";
+                badge.className = "role-badge role-admin";
+                lockBtn.style.display = "inline-block";
+                settingsBtn.textContent = "⚙️ Admin Settings";
+            } else {
+                badge.textContent = "👤 Staff Edit Mode (No Master Save)";
+                badge.className = "role-badge role-staff";
+                lockBtn.style.display = "none";
+                settingsBtn.textContent = "🔒 Admin Settings";
+            }
+        }
+
+        function openAdminGate() {
+            if (isAdminLoggedIn) {
+                switchTab('settings');
+                return;
+            }
+            document.getElementById('adminPinInput').value = "";
+            document.getElementById('adminModal').style.display = "flex";
+            document.getElementById('adminPinInput').focus();
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').style.display = "none";
+        }
+
+        function verifyAdminPin() {
+            const entered = document.getElementById('adminPinInput').value.trim();
+            if (entered === appData.adminPin) {
+                isAdminLoggedIn = true;
+                closeAdminModal();
+                updateRoleUI();
+                switchTab('settings');
+            } else {
+                alert("ভুল PIN! শুধুমাত্র Admin-ই Settings-এ প্রবেশ করতে পারবেন।");
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            updateRoleUI();
+            switchTab('roster');
+        }
+
+        function changeAdminPin() {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
+            const newPin = document.getElementById('newAdminPin').value.trim();
+            if (newPin.length < 4) return alert("PIN অন্তত ৪ অক্ষরের হতে হবে।");
+            appData.adminPin = newPin;
+            document.getElementById('newAdminPin').value = "";
+            saveData();
+            alert("নতুন Admin PIN সেভ হয়েছে!");
         }
 
         function openQuickMenu(event, staffName, slot) {
@@ -596,7 +727,7 @@
             menu.style.top = `${y}px`;
         }
 
-        // Apply Morning, Evening, Leave, or Empty while keeping the staff's name in the roster
+        // Staff or Admin can edit Morning, Evening, Leave, or Empty on the roster view
         function applyQuickOption(option) {
             if (!activeCellTarget) return;
             const { dateVal, staffName, slot } = activeCellTarget;
@@ -624,7 +755,9 @@
                 ov[slot] = '';
             }
 
-            saveData();
+            if (isAdminLoggedIn) {
+                saveData();
+            }
             closeQuickMenu();
             renderRoster();
         }
@@ -672,16 +805,21 @@
 
         function switchTab(tab) {
             closeQuickMenu();
+            if (tab === 'settings' && !isAdminLoggedIn) {
+                openAdminGate();
+                return;
+            }
+
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             if (tab === 'roster') {
-                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('tabRosterBtn').classList.add('active');
                 document.getElementById('rosterTab').style.display = 'block';
                 document.getElementById('rosterControls').style.display = 'flex';
                 document.getElementById('rosterTip').style.display = 'block';
                 document.getElementById('settingsTab').classList.remove('active');
                 renderRoster();
             } else {
-                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('tabSettingsBtn').classList.add('active');
                 document.getElementById('rosterTab').style.display = 'none';
                 document.getElementById('rosterControls').style.display = 'none';
                 document.getElementById('rosterTip').style.display = 'none';
@@ -698,14 +836,13 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
-        // Clicking Today sets today's date and resets custom overrides for that day back to master schedule
         function resetToToday() {
             closeQuickMenu();
             const todayISO = getTodayISO();
             document.getElementById('rosterDate').value = todayISO;
             if (appData.customOverrides[todayISO]) {
                 delete appData.customOverrides[todayISO];
-                saveData();
+                if (isAdminLoggedIn) saveData();
             }
             renderRoster();
         }
@@ -890,8 +1027,9 @@
             document.getElementById('leaveDataBody').innerHTML = lHtml;
         }
 
-        /* --- SETTINGS FUNCTIONS --- */
+        /* --- ADMIN SETTINGS FUNCTIONS --- */
         function renderSettings() {
+            if (!isAdminLoggedIn) return;
             document.getElementById('inputDutyNote').value = appData.dutyNote;
 
             const lBody = document.querySelector('#adminLeaveTable tbody');
@@ -944,12 +1082,14 @@
         }
 
         function saveDutyNote() {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             appData.dutyNote = document.getElementById('inputDutyNote').value;
             saveData();
             alert("Duty Note Saved!");
         }
 
         function addLeaveData() {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             const name = document.getElementById('leaveName').value.trim();
             const codes = document.getElementById('leaveCodes').value.trim();
             if (!name || !codes) return alert("Please enter both Name and Leave Codes.");
@@ -965,12 +1105,14 @@
         }
 
         function deleteLeave(idx) {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             appData.leaveData.splice(idx, 1);
             saveData();
             renderSettings();
         }
 
         function addStaff() {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             const name = document.getElementById('newStaffName').value.trim();
             const dept = document.getElementById('newStaffDept').value;
             const dayOff = document.getElementById('newStaffDayOff').value;
@@ -988,21 +1130,25 @@
         }
 
         function updateShift(idx, day, val) {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             appData.staff[idx].shifts[day] = val;
             saveData();
         }
 
         function updateDept(idx, val) {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             appData.staff[idx].dept = val;
             saveData();
         }
 
         function updateDayOff(idx, val) {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             appData.staff[idx].dayOff = val;
             saveData();
         }
 
         function deleteStaff(idx) {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             if (confirm(`Remove ${appData.staff[idx].name}?`)) {
                 appData.staff.splice(idx, 1);
                 saveData();
@@ -1011,6 +1157,7 @@
         }
 
         function exportData() {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -1020,6 +1167,7 @@
         }
 
         function importData(event) {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
@@ -1037,6 +1185,7 @@
         }
 
         function resetDefaultData() {
+            if (!isAdminLoggedIn) return alert("Admin login required!");
             if (confirm("Reset everything back to clean regular roster?")) {
                 appData = structuredClone(DEFAULT_DATA);
                 saveData();
@@ -1044,7 +1193,8 @@
             }
         }
 
-        // Initialize with today's date
+        // Initialize
+        updateRoleUI();
         setToday();
     </script>
 </body>
