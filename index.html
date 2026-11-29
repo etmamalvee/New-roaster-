@@ -359,22 +359,22 @@
         <div class="date-controls" id="rosterControls">
             <label><strong>Select Date:</strong></label>
             <input type="date" id="rosterDate" onchange="renderRoster()">
-            <button class="btn btn-primary" onclick="setToday()">Today</button>
+            <button class="btn btn-primary" onclick="resetToToday()">Today</button>
             <button class="btn btn-purple" id="saveImgBtn" onclick="saveAsColorfulImage()">📸 Save Colorful Image (PNG)</button>
             <button class="btn btn-success" onclick="window.print()">🖨️ Print / PDF</button>
         </div>
     </div>
 
     <div class="tip-banner" id="rosterTip">
-        💡 <strong>Tip:</strong> রোস্টারের যেকোনো স্টাফের <b>Morning</b> বা <b>Evening</b> ঘরের ওপর ক্লিক করে <b>1 (Duty)</b>, <b>L (Red Leave)</b> অথবা <b>Empty</b> সিলেক্ট করে সাথে সাথে পরিবর্তন করতে পারবেন।
+        💡 <strong>Tip:</strong> যেকোনো স্টাফের ঘরের ওপর ক্লিক করে <b>Morning</b>, <b>Evening</b> অথবা <b>Leave</b> সিলেক্ট করুন। <b>Today</b> চাপলে আজকের তারিখ অনুযায়ী অটোমেটিক রিসেট হবে।
     </div>
 
-    <!-- Floating Quick-Select Popover -->
+    <!-- Floating Quick-Select Popover (3 Options Only: Morning, Evening, Leave) -->
     <div class="quick-menu" id="quickMenu">
         <div class="quick-menu-title" id="quickMenuTitle">Select Option</div>
-        <button onclick="applyQuickOption('1')">✅ Duty (1)</button>
-        <button class="opt-leave" onclick="applyQuickOption('L')">🟥 Leave (L)</button>
-        <button onclick="applyQuickOption('')">⬜ Empty</button>
+        <button onclick="applyQuickOption('Morning')">🌅 Morning</button>
+        <button onclick="applyQuickOption('Evening')">🌆 Evening</button>
+        <button class="opt-leave" onclick="applyQuickOption('Leave')">🟥 Leave</button>
     </div>
 
     <!-- TAB 1: DAILY AUTO ROSTER -->
@@ -537,7 +537,6 @@
         const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
         const WEEK_COLS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-        // 100% Clean Regular Roster (No default Leave 'L', no Leave Data, no Duty Note)
         const DEFAULT_DATA = {
             dutyNote: "",
             leaveData: [],
@@ -571,14 +570,13 @@
             ]
         };
 
-        // Fresh storage key so old cached leave data does not appear
-        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v4")) || structuredClone(DEFAULT_DATA);
+        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v5")) || structuredClone(DEFAULT_DATA);
         if (!appData.customOverrides) appData.customOverrides = {};
 
-        let activeCellTarget = null;
+        let activeCellTarget = null; // { dateVal, staffName, slot: 'mor'|'eve' }
 
         function saveData() {
-            localStorage.setItem("rosterAppData_clean_v4", JSON.stringify(appData));
+            localStorage.setItem("rosterAppData_clean_v5", JSON.stringify(appData));
         }
 
         function openQuickMenu(event, staffName, slot) {
@@ -597,7 +595,8 @@
             menu.style.top = `${y}px`;
         }
 
-        function applyQuickOption(choice) {
+        // Apply Morning, Evening, or Leave without removing the staff from roster
+        function applyQuickOption(option) {
             if (!activeCellTarget) return;
             const { dateVal, staffName, slot } = activeCellTarget;
 
@@ -608,7 +607,18 @@
                 appData.customOverrides[dateVal][staffName] = {};
             }
 
-            appData.customOverrides[dateVal][staffName][slot] = choice;
+            const ov = appData.customOverrides[dateVal][staffName];
+
+            if (option === 'Morning') {
+                ov.mor = '1';
+                if (ov.eve === 'L') ov.eve = '';
+            } else if (option === 'Evening') {
+                ov.eve = '1';
+                if (ov.mor === 'L') ov.mor = '';
+            } else if (option === 'Leave') {
+                ov[slot] = 'L';
+            }
+
             saveData();
             closeQuickMenu();
             renderRoster();
@@ -675,12 +685,28 @@
             }
         }
 
-        function setToday() {
+        function getTodayISO() {
             const today = new Date();
             const yyyy = today.getFullYear();
             const mm = String(today.getMonth() + 1).padStart(2, '0');
             const dd = String(today.getDate()).padStart(2, '0');
-            document.getElementById('rosterDate').value = `${yyyy}-${mm}-${dd}`;
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Clicking Today sets today's date and resets custom overrides for that day back to master schedule
+        function resetToToday() {
+            closeQuickMenu();
+            const todayISO = getTodayISO();
+            document.getElementById('rosterDate').value = todayISO;
+            if (appData.customOverrides[todayISO]) {
+                delete appData.customOverrides[todayISO];
+                saveData();
+            }
+            renderRoster();
+        }
+
+        function setToday() {
+            document.getElementById('rosterDate').value = getTodayISO();
             renderRoster();
         }
 
@@ -733,25 +759,27 @@
                 } else if (shift === "Both") {
                     defaultMor = "1";
                     defaultEve = "1";
-                } else if (shift === "-") {
-                    if (!ov.mor && !ov.eve) return;
                 }
 
                 const finalMor = (ov.mor !== undefined) ? ov.mor : defaultMor;
                 const finalEve = (ov.eve !== undefined) ? ov.eve : defaultEve;
 
-                const hasMorActivity = (finalMor === "1" || finalMor === "L");
-                const hasEveActivity = (finalEve === "1" || finalEve === "L");
-
-                if (!hasMorActivity && !hasEveActivity) return;
+                const hasAnyOverride = (ov.mor !== undefined || ov.eve !== undefined);
+                if (shift === "-" && !hasAnyOverride) return;
 
                 const rowObj = { name: person.name, morVal: finalMor, eveVal: finalEve };
 
                 if (person.dept === "CHILDREN") {
-                    if (hasMorActivity && !hasEveActivity) childrenMor.push(rowObj);
+                    if (shift === "Mor" && !hasAnyOverride) childrenMor.push(rowObj);
+                    else if (shift === "Eve" && !hasAnyOverride) childrenEve.push(rowObj);
+                    else if (shift === "Both" && !hasAnyOverride) childrenEve.push(rowObj);
+                    else if (finalMor === "1" && finalEve !== "1" && finalEve !== "L") childrenMor.push(rowObj);
                     else childrenEve.push(rowObj);
                 } else {
-                    if (hasMorActivity && !hasEveActivity) taagaMor.push(rowObj);
+                    if (shift === "Mor" && !hasAnyOverride) taagaMor.push(rowObj);
+                    else if (shift === "Eve" && !hasAnyOverride) taagaEve.push(rowObj);
+                    else if (shift === "Both" && !hasAnyOverride) taagaEve.push(rowObj);
+                    else if (finalMor === "1" && finalEve !== "1" && finalEve !== "L") taagaMor.push(rowObj);
                     else taagaEve.push(rowObj);
                 }
             });
