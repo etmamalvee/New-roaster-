@@ -366,15 +366,16 @@
     </div>
 
     <div class="tip-banner" id="rosterTip">
-        💡 <strong>Tip:</strong> যেকোনো স্টাফের ঘরের ওপর ক্লিক করে <b>Morning</b>, <b>Evening</b> অথবা <b>Leave</b> সিলেক্ট করুন। <b>Today</b> চাপলে আজকের তারিখ অনুযায়ী অটোমেটিক রিসেট হবে।
+        💡 <strong>Tip:</strong> যেকোনো স্টাফের ঘরের ওপর ক্লিক করে <b>Morning</b>, <b>Evening</b>, <b>Leave</b> অথবা <b>Empty</b> সিলেক্ট করুন। <b>Today</b> চাপলে আজকের তারিখ অনুযায়ী অটোমেটিক রিসেট হবে।
     </div>
 
-    <!-- Floating Quick-Select Popover (3 Options Only: Morning, Evening, Leave) -->
+    <!-- Floating Quick-Select Popover (4 Options: Morning, Evening, Leave, Empty) -->
     <div class="quick-menu" id="quickMenu">
         <div class="quick-menu-title" id="quickMenuTitle">Select Option</div>
         <button onclick="applyQuickOption('Morning')">🌅 Morning</button>
         <button onclick="applyQuickOption('Evening')">🌆 Evening</button>
         <button class="opt-leave" onclick="applyQuickOption('Leave')">🟥 Leave</button>
+        <button onclick="applyQuickOption('Empty')">⬜ Empty</button>
     </div>
 
     <!-- TAB 1: DAILY AUTO ROSTER -->
@@ -570,13 +571,13 @@
             ]
         };
 
-        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v5")) || structuredClone(DEFAULT_DATA);
+        let appData = JSON.parse(localStorage.getItem("rosterAppData_clean_v6")) || structuredClone(DEFAULT_DATA);
         if (!appData.customOverrides) appData.customOverrides = {};
 
         let activeCellTarget = null; // { dateVal, staffName, slot: 'mor'|'eve' }
 
         function saveData() {
-            localStorage.setItem("rosterAppData_clean_v5", JSON.stringify(appData));
+            localStorage.setItem("rosterAppData_clean_v6", JSON.stringify(appData));
         }
 
         function openQuickMenu(event, staffName, slot) {
@@ -590,12 +591,12 @@
 
             menu.style.display = 'block';
             const x = Math.min(event.clientX, window.innerWidth - 170);
-            const y = Math.min(event.clientY + 6, window.innerHeight - 135);
+            const y = Math.min(event.clientY + 6, window.innerHeight - 165);
             menu.style.left = `${x}px`;
             menu.style.top = `${y}px`;
         }
 
-        // Apply Morning, Evening, or Leave without removing the staff from roster
+        // Apply Morning, Evening, Leave, or Empty while keeping the staff's name in the roster
         function applyQuickOption(option) {
             if (!activeCellTarget) return;
             const { dateVal, staffName, slot } = activeCellTarget;
@@ -604,7 +605,9 @@
                 appData.customOverrides[dateVal] = {};
             }
             if (!appData.customOverrides[dateVal][staffName]) {
-                appData.customOverrides[dateVal][staffName] = {};
+                appData.customOverrides[dateVal][staffName] = { keepRow: true };
+            } else {
+                appData.customOverrides[dateVal][staffName].keepRow = true;
             }
 
             const ov = appData.customOverrides[dateVal][staffName];
@@ -617,6 +620,8 @@
                 if (ov.mor === 'L') ov.mor = '';
             } else if (option === 'Leave') {
                 ov[slot] = 'L';
+            } else if (option === 'Empty') {
+                ov[slot] = '';
             }
 
             saveData();
@@ -764,7 +769,7 @@
                 const finalMor = (ov.mor !== undefined) ? ov.mor : defaultMor;
                 const finalEve = (ov.eve !== undefined) ? ov.eve : defaultEve;
 
-                const hasAnyOverride = (ov.mor !== undefined || ov.eve !== undefined);
+                const hasAnyOverride = (ov.mor !== undefined || ov.eve !== undefined || ov.keepRow);
                 if (shift === "-" && !hasAnyOverride) return;
 
                 const rowObj = { name: person.name, morVal: finalMor, eveVal: finalEve };
